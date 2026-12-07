@@ -23,10 +23,10 @@ func FromString(str string) int {
 	return val
 }
 
-var nonNumericRegex = regexp.MustCompile(`[^0-9]+`)
+var numberRegex = regexp.MustCompile(`-?[0-9]+`)
 
 func FromStringIgnoreText(str string) int {
-	return FromString(nonNumericRegex.ReplaceAllString(str, ""))
+	return FromString(numberRegex.FindString(str))
 }
 
 func Abs(i int) int {

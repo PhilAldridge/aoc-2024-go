@@ -89,6 +89,13 @@ func MovementVector(a Coord, b Coord) Coord {
 	}
 }
 
+func MidPoint(a, b Coord) Coord {
+	return Coord{
+		I: (a.I + b.I) / 2,
+		J: (a.J + b.J) / 2,
+	}
+}
+
 func (a Coord) Add(b Coord) Coord {
 	return Coord{
 		I: a.I + b.I,
