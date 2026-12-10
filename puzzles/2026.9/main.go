@@ -1,6 +1,7 @@
 package main
 
 import (
+	"flag"
 	"fmt"
 	"time"
 
@@ -8,6 +9,17 @@ import (
 )
 
 func main() {
+	viz := flag.Bool("viz", false, "animate the part 2 search in the terminal")
+	input := flag.String("input", "test-input.txt", "input file for -viz")
+	delay := flag.Duration("delay", 80*time.Millisecond, "pause between frames for -viz")
+	every := flag.Int("every", 1, "draw only every Nth step for -viz (use a big number for input.txt)")
+	flag.Parse()
+
+	if *viz {
+		visualise(*input, *delay, *every)
+		return
+	}
+
 	start := time.Now()
 	fmt.Println("Part 1 answer: ", part1("input.txt"))
 	split := time.Now()
@@ -140,6 +152,10 @@ func (g Grid) pruneLoops() (changed bool) {
 
 // solve returns the completed grid, or ok=false if there's no valid completion
 func solve(g Grid) (Grid, bool) {
+	return search(g, 0)
+}
+
+func search(g Grid, depth int) (Grid, bool) {
 	if !g.propagate() {
 		return nil, false
 	}
@@ -148,6 +164,7 @@ func solve(g Grid) (Grid, bool) {
 	case loopTooSmall:
 		return nil, false
 	case loopComplete:
+		emit(g, event{kind: evSolved, i: -1, j: -1, depth: depth})
 		return g, true
 	}
 
@@ -159,9 +176,11 @@ func solve(g Grid) (Grid, bool) {
 		}
 		g2 := g.clone()
 		g2[bi][bj] = p
-		if res, ok := solve(g2); ok {
+		emit(g2, event{kind: evGuess, i: bi, j: bj, pipe: p, depth: depth + 1})
+		if res, ok := search(g2, depth+1); ok {
 			return res, true
 		}
+		emit(g, event{kind: evReject, i: bi, j: bj, pipe: p, depth: depth})
 	}
 	return nil, false
 }
