@@ -2,12 +2,11 @@ package main
 
 import (
 	"fmt"
-	"math"
+	"slices"
 	"time"
 
 	"github.com/PhilAldridge/aoc-2024-go/pkg/coords"
 	"github.com/PhilAldridge/aoc-2024-go/pkg/files"
-	"github.com/PhilAldridge/aoc-2024-go/pkg/ints"
 )
 
 func main() {
@@ -135,51 +134,59 @@ func gridScoring(grid []string) map[coords.Coord]int {
 }
 
 func getBroadcastScore(grid []string) int {
-	scoreMap := gridScoring(grid)
 	visited := make(map[string]bool)
 
 	robots := getCharPositions(grid, '@')
-	rScores := robotScores(robots, scoreMap)
-	rTotal := ints.Sum(rScores)
+	shelters := getCharPositions(grid, 'S')
 
 	visited[fmt.Sprint(robots)] = true
+	queue := [][]coords.Coord{robots}
 
 	moves := 0
 
-	for rTotal > 0 {
-		nextRobots := make([]coords.Coord, len(robots))
-		best := math.MaxInt
+	for {
+		nextQueue := [][]coords.Coord{}
+		moves++
 
-		for _, dir := range coords.DirectionsInOrder {
-			testRobots := make([]coords.Coord, len(robots))
-			testScore := 0
-			for i, r := range robots {
-				oldScore := scoreMap[r]
-				movedR := r.Add(dir)
-				if score, ok := scoreMap[movedR]; ok {
-					testRobots[i] = movedR
-					if score < oldScore {
-						testScore--
+		for _, rs := range queue {
+			for _, dir := range coords.DirectionsInOrder {
+				testRobots := make([]coords.Coord, len(rs))
+				for i, r := range rs {
+					movedR := r.Add(dir)
+					if movedR.InInput(grid) && grid[movedR.I][movedR.J] != '#' {
+						testRobots[i] = movedR
+					} else {
+						testRobots[i] = r
 					}
-				} else {
-					testRobots[i] = r
 				}
-			}
 
-			if testScore < best && !visited[fmt.Sprint(testRobots)] {
-				best = testScore
-				nextRobots = testRobots
+				if visited[fmt.Sprint(testRobots)] {
+					continue
+				}
+
+				if robotsAtShelters(testRobots, shelters) {
+					return moves
+				}
+
+				nextQueue = append(nextQueue, testRobots)
+				visited[fmt.Sprint(testRobots)] = true
 			}
 		}
 
-		moves++
-		robots = nextRobots
-		rScores = robotScores(robots, scoreMap)
-		rTotal = ints.Sum(rScores)
-		visited[fmt.Sprint(robots)] = true
+		queue = nextQueue
+	}
+}
+
+func robotsAtShelters(robots, shelters []coords.Coord) bool {
+	for _, r := range robots {
+		if !slices.ContainsFunc(shelters, func(s coords.Coord) bool {
+			return r.Equals(s)
+		}) {
+			return false
+		}
 	}
 
-	return moves
+	return true
 }
 
 func robotScores(robots []coords.Coord, scoreMap map[coords.Coord]int) (scores []int) {
