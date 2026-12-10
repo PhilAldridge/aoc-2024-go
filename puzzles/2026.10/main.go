@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"math"
 	"slices"
 	"time"
 
@@ -37,7 +38,9 @@ func part2(name string) int {
 	product := 1
 
 	for _, grid := range grids {
-		product *= getBroadcastScore(grid)
+		score := getBroadcastScore(grid)
+		fmt.Println(score)
+		product *= score
 	}
 
 	return product
@@ -133,66 +136,91 @@ func gridScoring(grid []string) map[coords.Coord]int {
 	return scoreMap
 }
 
+type QItem struct {
+	robots       []coords.Coord
+	moves, score int
+}
+
+func sortQ(a, b QItem) int {
+	return a.score + a.moves - b.score - b.moves
+}
+
 func getBroadcastScore(grid []string) int {
-	visited := make(map[string]bool)
+	visited := make(map[string]int)
 
 	robots := getCharPositions(grid, '@')
-	shelters := getCharPositions(grid, 'S')
+	scoreMap := gridScoring(grid)
 
-	visited[fmt.Sprint(robots)] = true
-	queue := [][]coords.Coord{robots}
+	visited[fmt.Sprint(robots)] = 0
+	queue := []QItem{{
+		robots: robots,
+		score:  robotsScore(robots, scoreMap),
+	}}
 
-	moves := 0
+	lowerBound := math.MaxInt
 
-	for {
-		nextQueue := [][]coords.Coord{}
-		moves++
+	for len(queue) > 0 {
+		slices.SortFunc(queue, sortQ)
+		state := queue[0]
+		queue = queue[1:]
 
-		for _, rs := range queue {
-			for _, dir := range coords.DirectionsInOrder {
-				testRobots := make([]coords.Coord, len(rs))
-				for i, r := range rs {
-					movedR := r.Add(dir)
-					if movedR.InInput(grid) && grid[movedR.I][movedR.J] != '#' {
-						testRobots[i] = movedR
-					} else {
-						testRobots[i] = r
+		if state.moves+state.score >= lowerBound {
+			continue
+		}
+
+		state.moves++
+
+		for _, dir := range coords.DirectionsInOrder {
+			testRobots := make([]coords.Coord, len(state.robots))
+			for i, r := range state.robots {
+				movedR := r.Add(dir)
+				if movedR.InInput(grid) && grid[movedR.I][movedR.J] != '#' {
+					testRobots[i] = movedR
+				} else {
+					testRobots[i] = r
+				}
+			}
+
+			if m, ok := visited[fmt.Sprint(testRobots)]; ok && m <= state.moves {
+				continue
+			}
+
+			visited[fmt.Sprint(testRobots)] = state.moves
+			next := QItem{
+				robots: testRobots,
+				moves:  state.moves,
+				score:  robotsScore(testRobots, scoreMap),
+			}
+
+			if next.moves+next.score < lowerBound {
+				queue = append(queue, next)
+			}
+
+			if next.score == 0 {
+				lowerBound = state.moves
+
+				newQueue := []QItem{}
+				for _, item := range queue {
+					if item.moves+item.score < lowerBound {
+						newQueue = append(newQueue, item)
 					}
 				}
 
-				if visited[fmt.Sprint(testRobots)] {
-					continue
-				}
-
-				if robotsAtShelters(testRobots, shelters) {
-					return moves
-				}
-
-				nextQueue = append(nextQueue, testRobots)
-				visited[fmt.Sprint(testRobots)] = true
+				queue = newQueue
 			}
 		}
-
-		queue = nextQueue
 	}
+
+	return lowerBound
 }
 
-func robotsAtShelters(robots, shelters []coords.Coord) bool {
+func robotsScore(robots []coords.Coord, scoreMap map[coords.Coord]int) (score int) {
 	for _, r := range robots {
-		if !slices.ContainsFunc(shelters, func(s coords.Coord) bool {
-			return r.Equals(s)
-		}) {
-			return false
+		rScore := scoreMap[r]
+		if rScore > score {
+			score = rScore
 		}
 	}
 
-	return true
-}
-
-func robotScores(robots []coords.Coord, scoreMap map[coords.Coord]int) (scores []int) {
-	for _, r := range robots {
-		scores = append(scores, scoreMap[r])
-	}
-
-	return scores
+	return score
 }

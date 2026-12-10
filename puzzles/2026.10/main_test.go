@@ -26,7 +26,7 @@ func TestPart2(t *testing.T) {
 
 	t.Run("Actual", func(t *testing.T) {
 		expected := 21*16*34
-		actual := part2("input")
+		actual := part2("inputlast")
 		assert.Equal(t, expected, actual)
 	})
 
