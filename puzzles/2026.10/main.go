@@ -108,10 +108,6 @@ type QItem struct {
 	moves, score int
 }
 
-func sortQ(a, b QItem) int {
-	return a.score + a.moves - b.score - b.moves
-}
-
 func getBroadcastScore(grid []string) int {
 	visited := make(map[string]int)
 
