@@ -2,8 +2,6 @@ package main
 
 import (
 	"fmt"
-	"math"
-	"slices"
 	"time"
 
 	"github.com/PhilAldridge/aoc-2024-go/pkg/coords"
@@ -39,7 +37,6 @@ func part2(name string) int {
 
 	for _, grid := range grids {
 		score := getBroadcastScore(grid)
-		fmt.Println(score)
 		product *= score
 	}
 
@@ -48,43 +45,13 @@ func part2(name string) int {
 
 func getRobotsToShelter(grid []string) (total int) {
 	robots := getCharPositions(grid, '@')
+	scoreMap := gridScoring(grid)
 
 	for _, r := range robots {
-		total += getRobotToShelter(grid, r)
+		total += scoreMap[r]
 	}
 
 	return total
-}
-
-func getRobotToShelter(grid []string, robot coords.Coord) int {
-	queue := map[coords.Coord]bool{robot: true}
-	visited := map[coords.Coord]int{robot: 0}
-
-	for {
-		nextQueue := map[coords.Coord]bool{}
-		for p := range queue {
-			d := visited[p] + 1
-
-			for _, adj := range p.GetAdjacent() {
-				if !adj.InInput(grid) || grid[adj.I][adj.J] == '#' {
-					continue
-				}
-
-				if _, ok := visited[adj]; ok {
-					continue
-				}
-
-				visited[adj] = d
-				nextQueue[adj] = true
-
-				if grid[adj.I][adj.J] == 'S' {
-					return d
-				}
-			}
-		}
-
-		queue = nextQueue
-	}
 }
 
 func getCharPositions(grid []string, character rune) (p []coords.Coord) {
@@ -151,67 +118,57 @@ func getBroadcastScore(grid []string) int {
 	robots := getCharPositions(grid, '@')
 	scoreMap := gridScoring(grid)
 
-	visited[fmt.Sprint(robots)] = 0
-	queue := []QItem{{
+	visited[string(stateBytes(robots))] = 0
+
+	min := robotsScore(robots, scoreMap)
+
+	queue := map[int][]QItem{min: {{
 		robots: robots,
-		score:  robotsScore(robots, scoreMap),
-	}}
+		score:  min,
+	}}}
 
-	lowerBound := math.MaxInt
+	moves := getMoves(grid)
 
-	for len(queue) > 0 {
-		slices.SortFunc(queue, sortQ)
-		state := queue[0]
-		queue = queue[1:]
-
-		if state.moves+state.score >= lowerBound {
-			continue
+	for {
+		queueBit := queue[min]
+		for len(queueBit) == 0 {
+			min++
+			queueBit = queue[min]
 		}
+
+		state := queueBit[0]
+		queue[min] = queueBit[1:]
 
 		state.moves++
 
-		for _, dir := range coords.DirectionsInOrder {
+		for dirIdx := range 4 {
 			testRobots := make([]coords.Coord, len(state.robots))
 			for i, r := range state.robots {
-				movedR := r.Add(dir)
-				if movedR.InInput(grid) && grid[movedR.I][movedR.J] != '#' {
-					testRobots[i] = movedR
-				} else {
-					testRobots[i] = r
-				}
+				testRobots[i] = moves[r][dirIdx]
 			}
 
-			if m, ok := visited[fmt.Sprint(testRobots)]; ok && m <= state.moves {
+			keyState := string(stateBytes(testRobots))
+
+			if m, ok := visited[keyState]; ok && m <= state.moves {
 				continue
 			}
 
-			visited[fmt.Sprint(testRobots)] = state.moves
+			visited[keyState] = state.moves
 			next := QItem{
 				robots: testRobots,
 				moves:  state.moves,
 				score:  robotsScore(testRobots, scoreMap),
 			}
 
-			if next.moves+next.score < lowerBound {
-				queue = append(queue, next)
-			}
+			nextMin := next.moves + next.score
+
+			queue[nextMin] = append(queue[nextMin], next)
 
 			if next.score == 0 {
-				lowerBound = state.moves
-
-				newQueue := []QItem{}
-				for _, item := range queue {
-					if item.moves+item.score < lowerBound {
-						newQueue = append(newQueue, item)
-					}
-				}
-
-				queue = newQueue
+				return next.moves
 			}
 		}
 	}
-
-	return lowerBound
 }
 
 func robotsScore(robots []coords.Coord, scoreMap map[coords.Coord]int) (score int) {
@@ -223,4 +180,41 @@ func robotsScore(robots []coords.Coord, scoreMap map[coords.Coord]int) (score in
 	}
 
 	return score
+}
+
+func getMoves(grid []string) map[coords.Coord][4]coords.Coord {
+	out := make(map[coords.Coord][4]coords.Coord)
+
+	for i, row := range grid {
+		for j, char := range row {
+			if char == '#' {
+				continue
+			}
+			pos := coords.NewCoord(i, j)
+
+			nexts := [4]coords.Coord{}
+
+			for i, d := range coords.DirectionsInOrder {
+				nextPos := pos.Add(d)
+
+				if nextPos.InInput(grid) && grid[nextPos.I][nextPos.J] != '#' {
+					nexts[i] = nextPos
+				} else {
+					nexts[i] = pos
+				}
+			}
+
+			out[pos] = nexts
+		}
+	}
+
+	return out
+}
+
+func stateBytes(robots []coords.Coord) (out []byte) {
+	for _, r := range robots {
+		out = append(out, byte(r.I), ',', byte(r.J), ',')
+	}
+
+	return out
 }
