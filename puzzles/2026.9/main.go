@@ -24,7 +24,6 @@ func part1(name string) int {
 	grid := parse(name)
 
 	for passGrid(grid) {
-		// printGrid(grid)
 	}
 
 	return countGrid(grid)
@@ -34,8 +33,12 @@ func part2(name string) int {
 	grid := parse(name)
 
 	for passGrid(grid) {
-		// printGrid(grid)
 	}
+
+	completes := getCompleteSectors(grid)
+	incompletes := getIncompleteSectors(grid, completes)
+
+	fmt.Println(len(incompletes))
 
 	return countGrid(grid)
 }
@@ -80,7 +83,7 @@ func passGrid(grid map[coords.Coord]Pipe) (changes bool) {
 		}
 
 		if pipe&UpPipeBitmask != 0 {
-			adjPipe:= grid[pos.Up(1)]
+			adjPipe := grid[pos.Up(1)]
 
 			if adjPipe&DownPipeBitmask == 0 {
 				pipe &^= UpPipeBitmask
@@ -92,7 +95,7 @@ func passGrid(grid map[coords.Coord]Pipe) (changes bool) {
 		}
 
 		if pipe&DownPipeBitmask != 0 {
-			adjPipe:= grid[pos.Down(1)]
+			adjPipe := grid[pos.Down(1)]
 
 			if adjPipe&UpPipeBitmask == 0 {
 				pipe &^= DownPipeBitmask
@@ -104,7 +107,7 @@ func passGrid(grid map[coords.Coord]Pipe) (changes bool) {
 		}
 
 		if pipe&LeftPipeBitmask != 0 {
-			adjPipe:= grid[pos.Left(1)]
+			adjPipe := grid[pos.Left(1)]
 
 			if adjPipe&RightPipeBitmask == 0 {
 				pipe &^= LeftPipeBitmask
@@ -116,7 +119,7 @@ func passGrid(grid map[coords.Coord]Pipe) (changes bool) {
 		}
 
 		if pipe&RightPipeBitmask != 0 {
-			adjPipe:= grid[pos.Right(1)]
+			adjPipe := grid[pos.Right(1)]
 
 			if adjPipe&LeftPipeBitmask == 0 {
 				pipe &^= RightPipeBitmask
@@ -139,7 +142,7 @@ func passGrid(grid map[coords.Coord]Pipe) (changes bool) {
 func countGrid(grid map[coords.Coord]Pipe) (total int) {
 	for pos, pipe := range grid {
 		if slices.Contains(AllPipes, pipe) {
-			factor:= pos.I + (pos.J*1000) + 1
+			factor := pos.I + (pos.J * 1000) + 1
 			switch pipe {
 			case PipeVertical:
 				total += factor * 2
@@ -232,4 +235,269 @@ func printGrid(grid map[coords.Coord]Pipe) {
 	}
 
 	fmt.Println()
+}
+
+// get list of sectors (connected paths), list of incomplete sectors (chunks where unknown)
+func getCompleteSectors(grid map[coords.Coord]Pipe) []completeSector {
+	completes := []completeSector{}
+	checked := map[coords.Coord]bool{}
+
+	for pos, pipe := range grid {
+		if checked[pos] {
+			continue
+		}
+
+		if slices.Contains(AllPipes, pipe) {
+			checked[pos] = true
+			completeConnections := map[coords.Coord]Pipe{}
+			toCheck := []coords.Coord{pos}
+
+			for len(toCheck) > 0 {
+				next := []coords.Coord{}
+
+				for _, nPos := range toCheck {
+					nPipe := grid[nPos]
+					for _, adjPos := range possibleAdjacents(nPos, nPipe) {
+						if !checked[adjPos] {
+							adjPipe := grid[adjPos]
+							if adjPipe != 0 {
+								if slices.Contains(AllPipes, adjPipe) {
+									next = append(next, adjPos)
+									checked[adjPos] = true
+								} else {
+									completeConnections[nPos] = nPipe
+								}
+							}
+						}
+					}
+				}
+
+				toCheck = next
+			}
+
+			completes = append(completes, completeSector{
+				connectingPositions: completeConnections,
+			})
+		}
+	}
+
+	return completes
+}
+
+func getIncompleteSectors(grid map[coords.Coord]Pipe, completeSectors []completeSector) []incompleteSector {
+	incompletes := []incompleteSector{}
+	checked := map[coords.Coord]bool{}
+
+	for pos, pipe := range grid {
+		if checked[pos] {
+			continue
+		}
+
+		if pipe != 0 && !slices.Contains(AllPipes, pipe) {
+			checked[pos] = true
+			completeConnections := map[int][]coords.Coord{}
+			positions := map[coords.Coord]Pipe{pos: pipe}
+			toCheck := []coords.Coord{pos}
+
+			for len(toCheck) > 0 {
+				next := []coords.Coord{}
+
+				for _, nPos := range toCheck {
+					nPipe := grid[nPos]
+					for _, adjPos := range possibleAdjacents(nPos, nPipe) {
+						if !checked[adjPos] {
+							adjPipe := grid[adjPos]
+							if adjPipe != 0 {
+								if !slices.Contains(AllPipes, adjPipe) {
+									next = append(next, adjPos)
+									checked[adjPos] = true
+									positions[adjPos] = adjPipe
+								} else {
+									i := slices.IndexFunc(completeSectors, func(cs completeSector) bool {
+										bitMask := directionToBitmask(nPos, adjPos)
+
+										return cs.connectingPositions[adjPos]&bitMask != 0
+									})
+									if i != -1 {
+										completeConnections[i] = append(completeConnections[i], adjPos)
+									}
+								}
+							}
+						}
+					}
+				}
+
+				toCheck = next
+			}
+
+			incompletes = append(incompletes, incompleteSector{
+				positions:   positions,
+				connections: completeConnections,
+			})
+		}
+	}
+
+	return incompletes
+}
+
+// for each incomplete sector try out all possibilities so that no loops created
+// if there is only one possibility
+// add it to grid
+func completeIncompleteSector(is incompleteSector, css completeSectorMap) (map[coords.Coord]Pipe, bool) {
+	possibleCompletions := getPossibleCompletions(is, css)
+
+	if len(possibleCompletions) == 0 {
+		panic("impossible route created")
+	}
+
+	if len(possibleCompletions) != 1 {
+		return nil, false
+	}
+
+	return nil, true
+}
+
+func getPossibleCompletions(is incompleteSector, css completeSectorMap) (possibleCompletions []possibleCompletion) {
+	// Base case, nothing left to connect
+	if len(is.connections) == 0 {
+		for _, pipe := range is.positions {
+			if !slices.Contains(AllPipes, pipe) {
+				return []possibleCompletion{}
+			}
+		}
+
+		return []possibleCompletion{{
+			gridVals: is.positions,
+		}}
+	}
+
+	// Pick a connection
+	for i := range is.connections {
+		for pos, pipe := range css[i].connectingPositions {
+			// Find next space of connection
+			for _, adj := range possibleAdjacents(pos, pipe) {
+				adjPipe := is.positions[adj]
+				if adjPipe == 0 {
+					continue
+				}
+
+				// Loop through possible pipes to place there
+				// TODO check pipe connects to pos,pipe
+				for _, pipeChosen := range AllPipes {
+					if adjPipe&pipeChosen == 0 {
+						continue
+					}
+
+					// Clone is with new pipe
+					newIs:= incompleteSector{
+						positions: make(map[coords.Coord]Pipe),
+						connections: make(map[int][]coords.Coord),
+					}
+
+					for oldPos, oldPipe:= range is.positions {
+						if !oldPos.Equals(adj) {
+							newIs.positions[oldPos] = oldPipe
+						}
+					}
+
+					// TODO check if merge occurred
+					mergeIndex:= -1
+
+					for oldId, oldConnections := range is.connections {
+						if oldId != i && oldId != mergeIndex {
+							newIs.connections[oldId] = oldConnections
+							continue
+						}
+
+						if mergeIndex == -1 {
+							for _, oldConnection:= range oldConnections {
+								if oldConnection.Equals(pos) {
+									newIs.connections[i] = append(newIs.connections[i], adj)
+								} else {
+									newIs.connections[i] = append(newIs.connections[i], oldConnection)
+								}
+							}
+						}
+
+						// TODO deal with merges
+					}
+
+					// runGetPossibleCompletions with new is
+					// TODO this doesn't work. Make incompleteSector.connections be inside the positions
+					possibleCompletionsFromChosen := getPossibleCompletions(newIs, css)
+
+					for _, pc:= range possibleCompletionsFromChosen {
+						if mergeIndex != -1 {
+							pc.sectorsToMerge = append(pc.sectorsToMerge, []int{i,mergeIndex})
+						}
+
+						possibleCompletions = append(possibleCompletions, pc)
+					}
+				}
+			}
+
+			break
+		}
+
+		break
+	}
+
+	return possibleCompletions
+}
+
+// update complete sectors by combining joined sectors into one. ConnectingPositions are the two combined minus those in incomplete sector
+// update incomplete sectors by
+// removing solved sector
+// replacing removed complete sector ID with merged sector ID
+// repeat until no incomplete sectors left
+
+type completeSector struct {
+	connectingPositions map[coords.Coord]Pipe
+}
+
+type completeSectorMap map[int]completeSector
+
+type incompleteSector struct {
+	positions   map[coords.Coord]Pipe
+	connections map[int][]coords.Coord
+}
+
+type possibleCompletion struct {
+	gridVals       map[coords.Coord]Pipe
+	sectorsToMerge [][]int
+}
+
+func possibleAdjacents(pos coords.Coord, pipe Pipe) (as []coords.Coord) {
+	if pipe&UpPipeBitmask != 0 {
+		as = append(as, pos.Up(1))
+	}
+	if pipe&DownPipeBitmask != 0 {
+		as = append(as, pos.Down(1))
+	}
+	if pipe&LeftPipeBitmask != 0 {
+		as = append(as, pos.Left(1))
+	}
+	if pipe&RightPipeBitmask != 0 {
+		as = append(as, pos.Right(1))
+	}
+
+	return as
+}
+
+func directionToBitmask(pos, adj coords.Coord) Pipe {
+	if pos.Up(1).Equals(adj) {
+		return DownPipeBitmask
+	}
+	if pos.Down(1).Equals(adj) {
+		return UpPipeBitmask
+	}
+	if pos.Left(1).Equals(adj) {
+		return RightPipeBitmask
+	}
+	if pos.Right(1).Equals(adj) {
+		return LeftPipeBitmask
+	}
+
+	panic("oops")
+
 }
