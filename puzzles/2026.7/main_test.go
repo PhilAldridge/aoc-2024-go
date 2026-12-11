@@ -14,8 +14,6 @@ func TestPart1(t *testing.T) {
 		assert.Equal(t, expected, actual)
 	})
 
-
-
 	t.Run("Actual", func(t *testing.T) {
 		expected := "10185,13797"
 		actual := part2("input.txt")

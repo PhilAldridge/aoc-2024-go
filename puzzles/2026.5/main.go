@@ -22,17 +22,17 @@ func main() {
 }
 
 func part1(name string) int {
-	rules:= parseRules(name)
+	rules := parseRules(name)
 
-	prevMap:= map[int]bool{0:true}
+	prevMap := map[int]bool{0: true}
 
 	for range 3 {
-		nextMap:=map[int]bool{}
+		nextMap := map[int]bool{}
 
-		for prev:= range prevMap {
+		for prev := range prevMap {
 			nextMap[prev] = true
 
-			for _, rule:= range rules {
+			for _, rule := range rules {
 				nextMap[rule(prev)] = true
 			}
 		}
@@ -40,8 +40,8 @@ func part1(name string) int {
 		prevMap = nextMap
 	}
 
-	total:= 0
-	for val:= range prevMap {
+	total := 0
+	for val := range prevMap {
 		total += val
 	}
 
@@ -49,23 +49,23 @@ func part1(name string) int {
 }
 
 func part2(name string) int {
-	rules:= parseRules(name)
+	rules := parseRules(name)
 
-	prevMap:= map[int]bool{0:true}
+	prevMap := map[int]bool{0: true}
 
 	for {
-		nextMap:=map[int]bool{}
+		nextMap := map[int]bool{}
 
-		for prev:= range prevMap {
+		for prev := range prevMap {
 			nextMap[prev] = true
 
-			for _, rule:= range rules {
-				next:= rule(prev)
+			for _, rule := range rules {
+				next := rule(prev)
 
-				if next<10000 {
+				if next < 10000 {
 					nextMap[rule(prev)] = true
 				}
-				
+
 			}
 		}
 
@@ -75,8 +75,8 @@ func part2(name string) int {
 		prevMap = nextMap
 	}
 
-	total:= 0
-	for val:= range prevMap {
+	total := 0
+	for val := range prevMap {
 		total += val
 	}
 

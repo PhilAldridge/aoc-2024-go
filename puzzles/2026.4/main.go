@@ -20,16 +20,16 @@ func main() {
 }
 
 func part1(name string) int {
-	total:=0
+	total := 0
 
-	for _, barcode:= range files.ReadLines(name) {
+	for _, barcode := range files.ReadLines(name) {
 		total += getMinInstructions(barcode)
 	}
 	return total
 }
 
 func part2(name string) int {
-	input:= files.Read(name)
+	input := files.Read(name)
 
 	input = strings.ReplaceAll(input, "\n", "")
 
@@ -54,9 +54,9 @@ func isPossibleInstructionLength(barcode string, instructionLength int) bool {
 	for i := 0; i < instructionLength; i++ {
 		char := barcode[i]
 
-		j:= i + instructionLength
-		for j<len(barcode) {
-			charNext:= barcode[j]
+		j := i + instructionLength
+		for j < len(barcode) {
+			charNext := barcode[j]
 
 			if char == '?' && charNext != '?' {
 				char = charNext
@@ -64,8 +64,8 @@ func isPossibleInstructionLength(barcode string, instructionLength int) bool {
 				return false
 			}
 
-			j+= instructionLength
-		} 
+			j += instructionLength
+		}
 	}
 
 	return true

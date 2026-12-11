@@ -43,7 +43,7 @@ func part2(name string) int {
 	for i, row := range grid {
 		for j, char := range row {
 			if char == '#' {
-				for i2 := 0; i+i2 < len(grid) && j>=i2; i2++ {
+				for i2 := 0; i+i2 < len(grid) && j >= i2; i2++ {
 					for k := 1; j+k < len(row) && i+i2+k < len(grid); k++ {
 						if grid[i+i2][j+k] == '#' && grid[i+k][j-i2] == '#' && grid[i+i2+k][j+k-i2] == '#' {
 							total++

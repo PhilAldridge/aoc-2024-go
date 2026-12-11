@@ -22,7 +22,7 @@ func main() {
 
 func part1(name string) int {
 	distance := 0
-	modDist:= 0
+	modDist := 0
 
 	for _, char := range files.Read(name) {
 		modVal := getModularVal(char)
@@ -41,27 +41,27 @@ func part1(name string) int {
 func part2(name string) int {
 	inputModVals := []int{}
 	distance := 0
-	modDist:=0
+	modDist := 0
 
 	for _, char := range files.Read(name) {
 		inputModVals = append(inputModVals, getModularVal(char))
 	}
 
-	slices.SortFunc(inputModVals, func(a,b int) int {
+	slices.SortFunc(inputModVals, func(a, b int) int {
 		if a == 0 {
 			return -1
 		}
 
-		if b ==0 {
+		if b == 0 {
 			return 1
 		}
 
-		return b-a
+		return b - a
 	})
 
-	for _, val:= range inputModVals {
+	for _, val := range inputModVals {
 		if val == modDist {
-			distance +=6
+			distance += 6
 			continue
 		}
 

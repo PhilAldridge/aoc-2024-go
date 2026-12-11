@@ -19,7 +19,7 @@ func TestPart1(t *testing.T) {
 func TestPart2(t *testing.T) {
 
 	t.Run("Part 2", func(t *testing.T) {
-		expected := 21*16*34
+		expected := 21 * 16 * 34
 		actual := part2("test-input.txt")
 		assert.Equal(t, expected, actual)
 	})

@@ -270,10 +270,10 @@ func (g *GraphMatrix[T]) Bind(a T) (*GraphMatrix[T], []T) {
 }
 
 func (g *GraphMatrix[T]) VertexConnections() map[T][]T {
-	out:= make(map[T][]T)
+	out := make(map[T][]T)
 	for v, i := range g.vertices {
-		connections:= []T{}
-		for i2, x:= range g.matrix[i] {
+		connections := []T{}
+		for i2, x := range g.matrix[i] {
 			if x > 0 {
 				connections = append(connections, g.indexMap[i2])
 			}

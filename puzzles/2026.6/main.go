@@ -23,34 +23,34 @@ func main() {
 }
 
 func part1(name string) int {
-	untangledMap:= untangleMap(name)
+	untangledMap := untangleMap(name)
 
-	midRow:= untangledMap[len(untangledMap)/2]
+	midRow := untangledMap[len(untangledMap)/2]
 
 	return midRow[len(midRow)/2]
 }
 
 func part2(name string) string {
-	untangledMap:= untangleMap(name)
+	untangledMap := untangleMap(name)
 
-	x,y:=coord2026(untangledMap)
-	
-	for i, row:= range untangledMap {
-		if i2:= slices.IndexFunc(row, func(a int) bool {
-			return a <=3
+	x, y := coord2026(untangledMap)
+
+	for i, row := range untangledMap {
+		if i2 := slices.IndexFunc(row, func(a int) bool {
+			return a <= 3
 		}); i2 != -1 {
-			fmt.Println(row[i2],i2,i)
+			fmt.Println(row[i2], i2, i)
 		}
 	}
 
-	return fmt.Sprintf("%d,%d", x,y)
+	return fmt.Sprintf("%d,%d", x, y)
 }
 
 func coord2026(untangledMap [][]int) (x, y int) {
-	for i, row:= range untangledMap {
-		for j, val:= range row {
+	for i, row := range untangledMap {
+		for j, val := range row {
 			if val == 2026 {
-				return j,i
+				return j, i
 			}
 		}
 	}
@@ -91,7 +91,7 @@ func untangleMap(name string) [][]int {
 		// Out of cs, find one with 3 cs, write in row
 		end := false
 		for _, c := range graphConnections[prev] {
-			if (len(row)>1 && row[len(row)-2] == c) || len(graphConnections[c]) == 4 {
+			if (len(row) > 1 && row[len(row)-2] == c) || len(graphConnections[c]) == 4 {
 				continue
 			}
 
@@ -133,11 +133,11 @@ func untangleMap(name string) [][]int {
 			// Out of cs, find one with 3 cs, write in row
 			found := false
 			for _, c := range graphConnections[prev] {
-				if !(len(row)>1 && row[len(row)-2] == c) &&
-				!slices.Contains(untangledMap[len(untangledMap)-1], c) &&
-				slices.ContainsFunc(untangledMap[len(untangledMap)-1], func(a int) bool {
-					return slices.Contains(graphConnections[c], a)
-				}) {
+				if !(len(row) > 1 && row[len(row)-2] == c) &&
+					!slices.Contains(untangledMap[len(untangledMap)-1], c) &&
+					slices.ContainsFunc(untangledMap[len(untangledMap)-1], func(a int) bool {
+						return slices.Contains(graphConnections[c], a)
+					}) {
 					row = append(row, c)
 					prev = c
 					found = true
