@@ -9,8 +9,14 @@ import (
 func TestPart1(t *testing.T) {
 
 	t.Run("Part 1", func(t *testing.T) {
-		expected := 0
+		expected := 19472200
 		actual := part1("test-input.txt")
+		assert.Equal(t, expected, actual)
+	})
+
+	t.Run("act", func(t *testing.T) {
+		expected := 19472200
+		actual := part1("input")
 		assert.Equal(t, expected, actual)
 	})
 
