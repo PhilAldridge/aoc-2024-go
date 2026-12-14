@@ -54,18 +54,18 @@ func parse(name string) (rooms []room) {
 }
 
 func parseMundane(grid []string) (ns []nodeType) {
-	mid:= len(grid)/2
-	end:= len(grid)-1
+	mid := len(grid) / 2
+	end := len(grid) - 1
 
-	entrances:= [][2]int{
+	entrances := [][2]int{
 		{0, mid},
 		{end, mid},
 		{mid, 0},
 		{mid, end},
 	}
 
-	for _, e:= range entrances {
-		c:= getConnections(e[0], e[1], grid)
+	for _, e := range entrances {
+		c := getConnections(e[0], e[1], grid)
 		if len(c) > 0 {
 			ns = append(ns, nodeType{
 				x: e[0], y: e[1], connections: c,

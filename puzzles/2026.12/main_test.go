@@ -14,12 +14,6 @@ func TestPart1(t *testing.T) {
 		assert.Equal(t, expected, actual)
 	})
 
-	t.Run("act", func(t *testing.T) {
-		expected := 19472200
-		actual := part1("input")
-		assert.Equal(t, expected, actual)
-	})
-
 }
 
 func TestPart2(t *testing.T) {

@@ -7,9 +7,9 @@ import (
 
 func main() {
 	start := time.Now()
-	fmt.Println("Part 1 answer: ", part1("input.txt"))
+	fmt.Println("Part 1 answer: ", part1("input"))
 	split := time.Now()
-	fmt.Println("Part 2 answer: ", part2("input.txt"))
+	fmt.Println("Part 2 answer: ", part2("input"))
 
 	fmt.Println()
 	fmt.Println("Part 1: ", split.Sub(start))

@@ -26,11 +26,11 @@ type nodeTypes []nodeType
 func (nts nodeTypes) merge(size int) (out nodeTypes) {
 	for _, n := range nts {
 		if (n.x == 0 || n.x == size-1) || (n.y == 0 || n.y == size-1) {
-			connected:= nts.connectToOuterNodes(n,size)
+			connected := nts.connectToOuterNodes(n, size)
 			if len(connected.connections) > 0 {
 				out = append(out, connected)
 			}
-			
+
 		}
 	}
 
@@ -48,7 +48,9 @@ func (nts nodeTypes) connectToOuterNodes(start nodeType, size int) (out nodeType
 		next := queue[0]
 		queue = queue[1:]
 
-		if _, ok := visited[coords.Coord{I: next.x, J: next.y}]; ok { continue}
+		if _, ok := visited[coords.Coord{I: next.x, J: next.y}]; ok {
+			continue
+		}
 
 		visited[coords.Coord{I: next.x, J: next.y}] = next.weight
 
@@ -129,7 +131,7 @@ func (r room) shortestPath() int {
 		}
 
 		for _, con := range n.connections {
-			if con.x > 0 && con.weight < min {
+			if con.x == r.size()-1 && con.weight < min {
 				min = con.weight
 			}
 		}
@@ -139,7 +141,7 @@ func (r room) shortestPath() int {
 }
 
 func (r room) size() int {
-	return ints.Pow(5, r.expansion+1)
+	return ints.Pow(len(r.recursive), r.expansion+1)
 }
 
 // collect and format nodes from a recursive pattern, removing nodes from the middle
@@ -160,12 +162,12 @@ func collectRecursiveNodes(recursive []string, rooms []room) (out nodeTypes) {
 			yOffset := i * size
 
 			for _, n := range rooms[idx].nodes {
-				out = append(out, n.offset(xOffset,yOffset))
+				out = append(out, n.offset(xOffset, yOffset))
 			}
 		}
 	}
 
-	return out.merge(size*5)
+	return out.merge(size * len(recursive))
 }
 
 func (n nodeType) offset(x, y int) (out nodeType) {
@@ -173,8 +175,8 @@ func (n nodeType) offset(x, y int) (out nodeType) {
 	out.y = n.y + y
 	for i := range n.connections {
 		out.connections = append(out.connections, connectionType{
-			x: n.connections[i].x + x,
-			y: n.connections[i].y + y,
+			x:      n.connections[i].x + x,
+			y:      n.connections[i].y + y,
 			weight: n.connections[i].weight,
 		})
 	}
